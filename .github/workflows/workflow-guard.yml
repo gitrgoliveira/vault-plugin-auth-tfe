@@ -1,0 +1,32 @@
+name: Workflow guard
+
+# Fails when a pull request changes a workflow file, so merging it takes a
+# deliberate bypass of the rule on main.
+#
+# This catches careless changes, not deliberate ones: the pull request's own copy
+# of this file runs, so a pull request can edit it to pass.
+on:
+  pull_request:
+
+permissions:
+  pull-requests: read
+
+jobs:
+  workflow-guard:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Look for changed workflow files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FILES_URL: repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/files
+        run: |
+          set -euo pipefail
+          # previous_filename catches a workflow moved out of the folder.
+          files=$(gh api --paginate "$FILES_URL" --jq '.[] | .filename, (.previous_filename // empty)')
+          changed=$(grep '^\.github/workflows/' <<< "$files" || true)
+          if [ -n "$changed" ]; then
+            echo "::error::This pull request changes workflow files. Review them, then bypass the rule to merge."
+            echo "$changed"
+            exit 1
+          fi
+          echo "No workflow files changed."
