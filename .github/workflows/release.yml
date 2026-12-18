@@ -18,6 +18,10 @@ jobs:
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
     - uses: wangyoucao577/go-release-action@279495102627de7960cbc33434ab01a12bae144b # v1.55
+      env:
+        # The action builds inside its own Debian image. Without this, the Linux
+        # plugin needs that image's C library or newer wherever it runs.
+        CGO_ENABLED: "0"
       with:
         github_token: ${{ secrets.GITHUB_TOKEN }}
         goos: ${{ matrix.goos }}
